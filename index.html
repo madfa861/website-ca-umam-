@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Voting OSTRAMA | Modern Edition</title>
+    <!-- CSS Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <style>
+        :root { 
+            --primary: #3b82f6; 
+            --dark: #0f172a; 
+            --sidebar-width: 280px;
+            --bg-light: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.8);
+        }
+        
+        body { 
+            background: var(--bg-light); 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            color: #1e293b;
+            overflow-x: hidden; 
+        }
+
+        #sidebar { 
+            width: var(--sidebar-width); 
+            height: 100vh; 
+            position: fixed; 
+            background: var(--dark); 
+            color: white; 
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+            z-index: 1050; 
+            box-shadow: 10px 0 30px rgba(0,0,0,0.1);
+        }
+        
+        #content { 
+            margin-left: var(--sidebar-width); 
+            padding: 30px; 
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+            min-height: 100vh; 
+        }
+
+        @media (max-width: 768px) {
+            #sidebar { transform: translateX(-100%); }
+            #sidebar.active { transform: translateX(0); }
+            #content { margin-left: 0; padding: 20px; }
+        }
+
+        .card { 
+            border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 16px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); 
+            background: white;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card {
+            border-bottom: 4px solid transparent;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+
+        .nav-link { 
+            color: #94a3b8; 
+            border-radius: 12px; 
+            margin: 8px 15px; 
+            padding: 12px 15px;
+            font-weight: 500;
+            cursor: pointer; 
+            transition: 0.2s;
+        }
+        .nav-link.active { 
+            background: var(--primary); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        .nav-link:hover:not(.active) { 
+            color: white; 
+            background: rgba(255,255,255,0.05); 
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        #loader { 
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(255,255,255,0.8); 
+            backdrop-filter: blur(8px);
+            z-index: 9999; 
+            flex-direction: column; justify-content: center; align-items: center; 
+        }
+
+        .voter-img { 
+            width: 100%; 
+            height: 220px; 
+            object-fit: cover; 
+            border-radius: 14px; 
+        }
+
+        #login-screen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: radial-gradient(circle at top right, #3b82f622, transparent), 
+                        radial-gradient(circle at bottom left, #0f172a, #1e293b);
+            z-index: 2000; display: flex; align-items: center; justify-content: center; 
+        }
+        
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .img-preview-box { 
+            width: 110px; height: 110px; 
+            border: 2px dashed #cbd5e1; 
+            border-radius: 16px; 
+            display: flex; align-items: center; justify-content: center; 
+            overflow: hidden; background: #f1f5f9; cursor: pointer; 
+            transition: 0.3s;
+        }
+        .img-preview-box:hover { border-color: var(--primary); background: #eff6ff; }
+        .img-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .table thead th {
+            background: #f1f5f9;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            border-top: none;
+            padding: 15px;
+        }
+        .table tbody td { padding: 15px; }
+
+        .institution-badge {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            margin-bottom: 8px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Password eye styling */
+        .password-toggle {
+            cursor: pointer;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner-grow text-primary mb-3"></div>
+        <span id="loader-text" class="fw-bold">Sedang memproses...</span>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="text-center mb-4">
+                <div class="bg-primary text-white d-inline-flex p-3 rounded-4 mb-3 shadow-lg">
+                    <i class="bi bi-box-seam-fill fs-2"></i>
+                </div>
+                <h2 class="fw-bold mb-1">OSTRAMA</h2>
+                <p class="text-muted">E-Voting System v2.0</p>
+            </div>
+            
+            <div class="p-1 bg-light rounded-3 mb-4 d-flex">
+                <button class="btn w-50 rounded-2 py-2 fw-semibold transition-all" id="tab-voter" onclick="setLoginType('voter')">Pemilih</button>
+                <button class="btn w-50 rounded-2 py-2 fw-semibold transition-all" id="tab-admin" onclick="setLoginType('admin')">Admin</button>
+            </div>
+
+            <div id="voter-form">
+                <div class="form-floating mb-4">
+                    <input type="text" class="form-control border-0 bg-light rounded-3" id="nisn-input" placeholder="NISN">
+                    <label>Nomor NISN</label>
+                </div>
+            </div>
+            
+            <div id="admin-form" style="display: none;">
+                <div class="form-floating mb-3">
+                    <input type="text" class="form-control border-0 bg-light rounded-3" id="username-input" placeholder="User">
+                    <label>Username</label>
+                </div>
+                <div class="form-floating mb-4">
+                    <input type="password" class="form-control border-0 bg-light rounded-3" id="password-input" placeholder="Pass">
+                    <label>Password</label>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary w-100 py-3 rounded-3 fs-5 mb-2" onclick="handleLogin()">Masuk Sekarang</button>
+            <p class="text-center small text-muted mt-3">Satu NISN hanya berlaku untuk satu kali suara.</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="app" style="display: none;">
+        <nav id="sidebar">
+            <div class="p-4 d-flex align-items-center">
+                <i class="bi bi-shield-lock-fill text-primary fs-3 me-2"></i>
+                <h4 class="fw-bold mb-0">E-VOTING</h4>
+            </div>
+            <div class="mt-2">
+                <div id="menu-admin" style="display: none;">
+                    <a class="nav-link active" id="link-dashboard" onclick="switchMenu('dashboard')"><i class="bi bi-grid-1x2-fill me-3"></i> Dashboard</a>
+                    <a class="nav-link" id="link-kandidat" onclick="switchMenu('kandidat')"><i class="bi bi-person-video2 me-3"></i> Kandidat</a>
+                    <a class="nav-link" id="link-voters" onclick="switchMenu('voters')"><i class="bi bi-people-fill me-3"></i> Data Pemilih</a>
+                    <a class="nav-link" id="link-lembaga" onclick="switchMenu('lembaga')"><i class="bi bi-building-fill me-3"></i> Lembaga</a>
+                </div>
+                <div id="menu-voter" style="display: none;">
+                    <a class="nav-link active"><i class="bi bi-envelope-paper-fill me-3"></i> Surat Suara</a>
+                </div>
+                <div class="px-4 mt-5">
+                    <button class="btn btn-outline-danger w-100 rounded-3 py-2 border-0 bg-opacity-10 bg-danger text-danger" onclick="handleLogout()">
+                        <i class="bi bi-power me-2"></i> Log Out
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main id="content">
+            <div class="d-flex justify-content-between align-items-center mb-5">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-light d-md-none me-3" onclick="toggleSidebar()"><i class="bi bi-list fs-4"></i></button>
+                    <div>
+                        <div class="institution-badge">
+                           <i class="bi bi-geo-alt-fill me-2"></i>
+                           <span id="display-nama-lembaga">MEMUAT...</span>
+                        </div>
+                        <h4 id="page-title" class="mb-0 fw-bold">Dashboard</h4>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center bg-white p-2 px-3 rounded-4 shadow-sm">
+                    <div class="text-end me-3">
+                        <div id="user-display-name" class="fw-bold small"></div>
+                        <div id="user-display-role" class="text-primary fw-semibold" style="font-size: 0.7rem;"></div>
+                    </div>
+                    <div class="bg-light p-2 rounded-3"><i class="bi bi-person-circle fs-4"></i></div>
+                </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="view-dashboard" class="view-content">
+                <div class="row g-4 mb-5">
+                    <div class="col-md-4">
+                        <div class="card p-4 stat-card border-0" style="border-bottom-color: #3b82f6 !important;">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="bg-primary bg-opacity-10 p-3 rounded-4"><i class="bi bi-people-fill text-primary fs-3"></i></div>
+                                <span class="badge bg-light text-muted p-2 rounded-3">Total</span>
+                            </div>
+                            <h2 class="fw-bold mb-0" id="stat-total-voter">-</h2>
+                            <p class="text-muted small">Total Pemilih Terdaftar</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-4 stat-card border-0" style="border-bottom-color: #10b981 !important;">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="bg-success bg-opacity-10 p-3 rounded-4"><i class="bi bi-check2-circle text-success fs-3"></i></div>
+                                <span class="badge bg-light text-muted p-2 rounded-3">Partisipasi</span>
+                            </div>
+                            <h2 class="fw-bold mb-0" id="stat-sudah-memilih">-</h2>
+                            <p class="text-muted small">Sudah Menggunakan Hak Suara</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-4 stat-card border-0" style="border-bottom-color: #ef4444 !important;">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="bg-danger bg-opacity-10 p-3 rounded-4"><i class="bi bi-clock-history text-danger fs-3"></i></div>
+                                <span class="badge bg-light text-muted p-2 rounded-3">Absensi</span>
+                            </div>
+                            <h2 class="fw-bold mb-0" id="stat-belum-memilih">-</h2>
+                            <p class="text-muted small">Belum Menggunakan Hak Suara</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-4 border-0">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0">Real-Time Statistik Suara</h5>
+                        <button class="btn btn-sm btn-light" onclick="loadData()"><i class="bi bi-arrow-clockwise me-1"></i> Refresh</button>
+                    </div>
+                    <canvas id="chartHasil" height="120"></canvas>
+                </div>
+            </div>
+
+            <!-- KANDIDAT -->
+            <div id="view-kandidat" class="view-content" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold">Manajemen Kandidat</h5>
+                    <button class="btn btn-primary shadow-sm" onclick="showKandidatModal()"><i class="bi bi-plus-lg me-2"></i> Tambah Kandidat</button>
+                </div>
+                <div class="card border-0 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">No</th>
+                                    <th>Kandidat</th>
+                                    <th>Visi & Misi</th>
+                                    <th class="text-end pe-4">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-kandidat-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VOTERS -->
+            <div id="view-voters" class="view-content" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold">Database Pemilih</h5>
+                    <button class="btn btn-primary" onclick="showVoterModal()"><i class="bi bi-person-plus-fill me-2"></i> Tambah Data</button>
+                </div>
+                <div class="card p-3 border-0 mb-4 bg-light">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-0"><i class="bi bi-search"></i></span>
+                                <input type="text" id="filter-nama" class="form-control border-0" placeholder="Cari Nama atau NISN..." onkeyup="filterVoters()">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="filter-kelas" class="form-select border-0" onchange="filterVoters()"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <select id="filter-status" class="form-select border-0" onchange="filterVoters()">
+                                <option value="">Semua Status</option>
+                                <option value="Belum Memilih">Belum Memilih</option>
+                                <option value="Sudah Memilih">Sudah Memilih</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="card border-0 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">NISN</th>
+                                    <th>Nama Siswa</th>
+                                    <th>Kelas</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-4">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-voter-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LEMBAGA -->
+            <div id="view-lembaga" class="view-content" style="display: none;">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card border-0 p-4">
+                            <h5 class="fw-bold mb-4">Pengaturan Lembaga & Admin</h5>
+                            <div class="alert alert-info border-0 rounded-3 mb-4">
+                                <i class="bi bi-shield-check me-2"></i> Perubahan ini akan langsung berdampak pada seluruh sistem.
+                            </div>
+                            
+                            <form id="form-lembaga" onsubmit="event.preventDefault(); updateLembaga();">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label small fw-bold">Nama Lembaga / Sekolah</label>
+                                        <input type="text" id="setting-nama-lembaga" class="form-control bg-light border-0 py-2 rounded-3" placeholder="Contoh: SMA Negeri 1 ...">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold">Nama Administrator</label>
+                                        <input type="text" id="setting-nama-admin" class="form-control bg-light border-0 py-2 rounded-3" placeholder="Nama Admin Utama">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold">Username Login</label>
+                                        <input type="text" id="setting-user-admin" class="form-control bg-light border-0 py-2 rounded-3" placeholder="admin">
+                                    </div>
+                                    <hr class="my-4 opacity-10">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold">Password Baru</label>
+                                        <div class="input-group">
+                                            <input type="password" id="setting-pass-admin" class="form-control bg-light border-0 py-2 rounded-start-3" placeholder="Isi untuk mengganti password" autocomplete="new-password">
+                                            <span class="input-group-text bg-light border-0 rounded-end-3 password-toggle" onclick="togglePasswordVisibility('setting-pass-admin', this)">
+                                                <i class="bi bi-eye-slash"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold">Konfirmasi Password</label>
+                                        <div class="input-group">
+                                            <input type="password" id="setting-pass-confirm" class="form-control bg-light border-0 py-2 rounded-start-3" placeholder="Ketik ulang password" autocomplete="new-password">
+                                            <span class="input-group-text bg-light border-0 rounded-end-3 password-toggle" onclick="togglePasswordVisibility('setting-pass-confirm', this)">
+                                                <i class="bi bi-eye-slash"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 mt-4 text-end">
+                                        <button type="submit" class="btn btn-primary px-5 rounded-3 py-2 shadow-sm">Simpan Perubahan</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VOTING -->
+            <div id="view-voting" class="view-content" style="display: none;">
+                <div class="alert alert-info border-0 rounded-4 p-4 mb-4">
+                    <div class="d-flex">
+                        <i class="bi bi-info-circle-fill fs-2 me-3"></i>
+                        <div>
+                            <h5 class="fw-bold mb-1">Panduan Memilih</h5>
+                            <p class="mb-0 small">Klik tombol <strong>"Berikan Suara"</strong> pada salah satu pasangan calon di bawah ini. Pilihan bersifat rahasia dan tidak dapat diubah kembali.</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="voter-voting-container" class="row g-4"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <div class="modal fade" id="kandidatModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 p-4">
+                    <h5 class="fw-bold mb-0" id="k-modal-title">Form Kandidat</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 pt-0">
+                    <input type="hidden" id="k-id">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">Foto Profile</label>
+                            <div class="img-preview-box w-100 h-auto" style="aspect-ratio: 1/1;" onclick="document.getElementById('k-foto-input').click()">
+                                <img id="k-img-preview" src="https://via.placeholder.com/300" alt="Preview" class="rounded-3">
+                            </div>
+                            <input type="file" id="k-foto-input" class="d-none" accept="image/*" onchange="previewImage(this)">
+                            <button class="btn btn-light w-100 btn-sm mt-2 fw-semibold" onclick="document.getElementById('k-foto-input').click()">Unggah Foto</button>
+                            <textarea id="k-foto-base64" class="d-none"></textarea>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="row g-3">
+                                <div class="col-4">
+                                    <label class="form-label small fw-bold">No. Urut</label>
+                                    <input type="number" id="k-nourut" class="form-control rounded-3 border-light bg-light">
+                                </div>
+                                <div class="col-8">
+                                    <label class="form-label small fw-bold">Nama Lengkap</label>
+                                    <input type="text" id="k-nama" class="form-control rounded-3 border-light bg-light" placeholder="Nama Paslon...">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Visi</label>
+                                    <textarea id="k-visi" class="form-control rounded-3 border-light bg-light" rows="2"></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Misi Utama</label>
+                                    <textarea id="k-misi" class="form-control rounded-3 border-light bg-light" rows="4"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4">
+                    <button class="btn btn-light rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
+                    <button class="btn btn-primary rounded-3 px-5 shadow-sm" onclick="submitKandidat()">Simpan Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="voterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 p-4 pb-0">
+                    <h5 class="fw-bold" id="v-modal-title">Data Pemilih Baru</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="small fw-bold">NISN</label>
+                        <input type="text" id="v-nisn" class="form-control bg-light border-0" placeholder="Contoh: 0012345678">
+                        <small id="v-nisn-help" class="text-muted" style="font-size: 0.7rem;">NISN tidak dapat diubah setelah disimpan.</small>
+                    </div>
+                    <div class="mb-3"><label class="small fw-bold">Nama Lengkap</label><input type="text" id="v-nama" class="form-control bg-light border-0"></div>
+                    <div class="mb-2"><label class="small fw-bold">Kelas / Kelompok</label><input type="text" id="v-kelas" class="form-control bg-light border-0"></div>
+                </div>
+                <div class="modal-footer border-0 p-4">
+                    <button id="v-btn-submit" class="btn btn-primary w-100 rounded-3 py-2" onclick="submitVoter()">Daftarkan Sekarang</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentData = { kandidat: [], voter: [], hasil: [], lembaga: { nama: 'OSTRAMA', admin: 'Administrator', user: 'admin', pass: 'AdminOSTRAMA2026!' } };
+        let currentLoginType = 'voter';
+        let currentUser = null;
+        let chartInstance = null;
+        let kModal = null, vModal = null;
+        let isEditVoter = false;
+
+        function initModals() {
+            const kEl = document.getElementById('kandidatModal');
+            const vEl = document.getElementById('voterModal');
+            if (kEl && !kModal) kModal = new bootstrap.Modal(kEl);
+            if (vEl && !vModal) vModal = new bootstrap.Modal(vEl);
+        }
+
+        window.onload = () => {
+            initModals();
+            checkLoginState();
+            setLoginType('voter');
+            loadInitialData();
+        };
+
+        function loadInitialData() {
+            if (typeof google !== 'undefined') {
+                google.script.run.withSuccessHandler(res => { 
+                    currentData = res; 
+                    if(res.lembaga && res.lembaga.nama) document.getElementById('display-nama-lembaga').innerText = res.lembaga.nama;
+                }).getDataMaster();
+            }
+        }
+
+        function startLoading(t = "Memproses...") {
+            document.getElementById('loader-text').innerText = t;
+            document.getElementById('loader').style.display = 'flex';
+            document.querySelectorAll('button').forEach(b => b.disabled = true);
+        }
+
+        function endLoading() {
+            document.getElementById('loader').style.display = 'none';
+            document.querySelectorAll('button').forEach(b => b.disabled = false);
+        }
+
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 500;
+                        const scaleSize = MAX_WIDTH / img.width;
+                        canvas.width = MAX_WIDTH;
+                        canvas.height = img.height * scaleSize;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const base64 = canvas.toDataURL('image/jpeg', 0.85);
+                        document.getElementById('k-img-preview').src = base64;
+                        document.getElementById('k-foto-base64').value = base64;
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function setLoginType(t) {
+            currentLoginType = t;
+            const vt = document.getElementById('tab-voter');
+            const ad = document.getElementById('tab-admin');
+            
+            if(t === 'voter') {
+                vt.classList.add('bg-white', 'shadow-sm', 'text-primary');
+                ad.classList.remove('bg-white', 'shadow-sm', 'text-primary');
+                document.getElementById('voter-form').style.display = 'block';
+                document.getElementById('admin-form').style.display = 'none';
+            } else {
+                ad.classList.add('bg-white', 'shadow-sm', 'text-primary');
+                vt.classList.remove('bg-white', 'shadow-sm', 'text-primary');
+                document.getElementById('admin-form').style.display = 'block';
+                document.getElementById('voter-form').style.display = 'none';
+            }
+        }
+
+        function handleLogin() {
+            const nisnInput = document.getElementById('nisn-input').value.trim();
+            const user = document.getElementById('username-input').value.trim();
+            const pass = document.getElementById('password-input').value.trim();
+
+            if (currentLoginType === 'voter') {
+                if (!nisnInput) {
+                    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Silakan masukkan nomor NISN Anda.', customClass: { popup: 'rounded-4' } });
+                    return;
+                }
+                
+                const checkVoter = currentData.voter.find(v => String(v.NISN || v.nisn) === String(nisnInput));
+                if (checkVoter && (checkVoter.Status === 'Sudah Memilih' || checkVoter.status === 'Sudah Memilih')) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Akses Dibatasi',
+                        text: `Halo ${checkVoter['Nama Siswa'] || checkVoter.nama}, Anda sudah memberikan suara.`,
+                        confirmButtonColor: '#3b82f6',
+                        customClass: { popup: 'rounded-4' }
+                    });
+                    return; 
+                }
+            } else if (currentLoginType === 'admin') {
+                if (!user || !pass) {
+                    Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Username dan Password wajib diisi.', customClass: { popup: 'rounded-4' } });
+                    return;
+                }
+            }
+
+            startLoading("Memproses Masuk...");
+
+            if (typeof google === 'undefined') {
+                setTimeout(() => {
+                    endLoading();
+                    const adminData = currentData.lembaga || { user: 'admin', pass: 'AdminOSTRAMA2026!' };
+                    if(currentLoginType === 'admin') {
+                        if(user === adminData.user && pass === adminData.pass) {
+                            loginSuccess({nama: adminData.admin || 'Administrator', role: 'admin'});
+                        } else {
+                            Swal.fire({ icon: 'error', title: 'Gagal', text: 'Username/Password salah.', customClass: { popup: 'rounded-4' } });
+                        }
+                    } else {
+                        const v = currentData.voter.find(x => String(x.NISN || x.nisn) === String(nisnInput));
+                        if(v) loginSuccess({nisn: v.NISN || v.nisn, nama: v['Nama Siswa'] || v.nama, role: 'voter'});
+                        else Swal.fire({ icon: 'error', title: 'Gagal', text: 'NISN tidak terdaftar di data simulasi.', customClass: { popup: 'rounded-4' } });
+                    }
+                }, 800);
+            } else {
+                google.script.run
+                    .withSuccessHandler(res => {
+                        endLoading();
+                        if(res.success) loginSuccess(res.user);
+                        else Swal.fire({ icon: 'error', title: 'Login Gagal', text: res.message, customClass: { popup: 'rounded-4' } });
+                    })
+                    .withFailureHandler(err => {
+                        endLoading();
+                        Swal.fire({ icon: 'error', title: 'Error', text: err.message, customClass: { popup: 'rounded-4' } });
+                    })
+                    .loginUser({
+                        type: currentLoginType, 
+                        username: user, 
+                        password: pass, 
+                        nisn: nisnInput
+                    });
+            }
+        }
+
+        function loginSuccess(u) {
+            localStorage.setItem('evote_session', JSON.stringify(u));
+            checkLoginState();
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('evote_session');
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+            currentUser = null;
+        }
+
+        function checkLoginState() {
+            const session = localStorage.getItem('evote_session');
+            if (session) {
+                currentUser = JSON.parse(session);
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app').style.display = 'block';
+                document.getElementById('user-display-name').innerText = currentUser.nama;
+                document.getElementById('user-display-role').innerText = currentUser.role.toUpperCase();
+                
+                if (currentUser.role === 'admin') {
+                    document.getElementById('menu-admin').style.display = 'block';
+                    document.getElementById('menu-voter').style.display = 'none';
+                    switchMenu('dashboard');
+                } else {
+                    document.getElementById('menu-admin').style.display = 'none';
+                    document.getElementById('menu-voter').style.display = 'block';
+                    switchMenu('voting');
+                }
+            } else {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('app').style.display = 'none';
+            }
+        }
+
+        function switchMenu(v) {
+            document.querySelectorAll('.view-content').forEach(x => x.style.display = 'none');
+            document.querySelectorAll('.nav-link').forEach(x => x.classList.remove('active'));
+            document.getElementById('view-' + v).style.display = 'block';
+            if(document.getElementById('link-'+v)) document.getElementById('link-'+v).classList.add('active');
+            document.getElementById('page-title').innerText = v.charAt(0).toUpperCase() + v.slice(1);
+            
+            if(v === 'lembaga') fillLembagaForm();
+            loadData();
+        }
+
+        function fillLembagaForm() {
+            const l = currentData.lembaga || { nama: 'OSTRAMA', admin: 'Administrator', user: 'admin', pass: 'AdminOSTRAMA2026!' };
+            document.getElementById('setting-nama-lembaga').value = l.nama;
+            document.getElementById('setting-nama-admin').value = l.admin;
+            document.getElementById('setting-user-admin').value = l.user;
+            
+            document.getElementById('setting-pass-admin').placeholder = "Ketik password baru...";
+            document.getElementById('setting-pass-confirm').placeholder = "Konfirmasi password baru...";
+        }
+
+        function togglePasswordVisibility(id, btn) {
+            const input = document.getElementById(id);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('bi-eye-slash', 'bi-eye');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('bi-eye', 'bi-eye-slash');
+            }
+        }
+
+        function updateLembaga() {
+            const pass = document.getElementById('setting-pass-admin').value;
+            const conf = document.getElementById('setting-pass-confirm').value;
+
+            if(pass !== "" && pass !== conf) {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: 'Konfirmasi password tidak cocok!', customClass: { popup: 'rounded-4' } });
+                return;
+            }
+
+            const d = {
+                namaLembaga: document.getElementById('setting-nama-lembaga').value,
+                namaAdmin: document.getElementById('setting-nama-admin').value,
+                userAdmin: document.getElementById('setting-user-admin').value,
+                passAdmin: pass
+            };
+
+            startLoading("Menyimpan Pengaturan...");
+            if(typeof google === 'undefined') {
+                setTimeout(() => {
+                    endLoading();
+                    const oldPass = (currentData.lembaga ? currentData.lembaga.pass : 'AdminOSTRAMA2026!');
+                    currentData.lembaga = { 
+                        nama: d.namaLembaga, 
+                        admin: d.namaAdmin, 
+                        user: d.userAdmin,
+                        pass: pass !== "" ? pass : oldPass
+                    };
+                    document.getElementById('display-nama-lembaga').innerText = d.namaLembaga;
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data lembaga dan password diperbarui.', customClass: { popup: 'rounded-4' } });
+                    // HAPUS PERINTAH PENGOSONGAN FORM DI SINI
+                }, 1000);
+            } else {
+                google.script.run.withSuccessHandler(res => {
+                    endLoading();
+                    if(res.success) {
+                        document.getElementById('display-nama-lembaga').innerText = d.namaLembaga;
+                        loadInitialData();
+                        Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Pengaturan sistem diperbarui.', customClass: { popup: 'rounded-4' } });
+                        // HAPUS PERINTAH PENGOSONGAN FORM DI SINI
+                    }
+                    else Swal.fire({ icon: 'error', title: 'Gagal', text: res.message, customClass: { popup: 'rounded-4' } });
+                }).updatePengaturanLembaga(d);
+            }
+        }
+
+        function loadData() {
+            startLoading("Sinkronisasi Data...");
+            if (typeof google === 'undefined') {
+                setTimeout(() => { endLoading(); renderUI(currentData); }, 500);
+            } else {
+                google.script.run.withSuccessHandler(res => { 
+                    currentData = res;
+                    endLoading(); 
+                    renderUI(res); 
+                }).getDataMaster();
+            }
+        }
+
+        function renderUI(data) {
+            if(data.lembaga && data.lembaga.nama) {
+                document.getElementById('display-nama-lembaga').innerText = data.lembaga.nama;
+            }
+
+            document.getElementById('stat-total-voter').innerText = data.voter.length;
+            document.getElementById('stat-sudah-memilih').innerText = data.voter.filter(x => (x.Status || x.status) === 'Sudah Memilih').length;
+            document.getElementById('stat-belum-memilih').innerText = data.voter.filter(x => (x.Status || x.status) !== 'Sudah Memilih').length;
+            
+            if(chartInstance) chartInstance.destroy();
+            const counts = data.kandidat.map(k => data.hasil.filter(h => h['ID Kandidat'] === k.ID).length);
+            
+            chartInstance = new Chart(document.getElementById('chartHasil'), {
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: { 
+                    labels: data.kandidat.map(k => k.Nama), 
+                    datasets: [{ 
+                        label: 'Total Suara', 
+                        data: counts, 
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 12,
+                        hoverBackgroundColor: '#2563eb',
+                        barThickness: 60,
+                    }] 
+                },
+                options: {
+                    responsive: true,
+                    layout: { padding: { top: 30 } },
+                    plugins: { 
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#1e293b',
+                            font: { weight: '700', size: 14, family: 'Plus Jakarta Sans' },
+                            formatter: (value) => value + " Suara"
+                        },
+                        tooltip: { enabled: true }
+                    },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: '#f1f5f9', drawBorder: false },
+                            ticks: { stepSize: 1, color: '#94a3b8' }
+                        }, 
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: '#475569', font: { weight: '600' } }
+                        } 
+                    }
+                }
+            });
+
+            const kb = document.getElementById('table-kandidat-body');
+            kb.innerHTML = data.kandidat.map(k => `
+                <tr>
+                    <td class="ps-4 fw-bold">${k['No Urut']}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="${k['Foto URL']}" width="50" height="50" class="rounded-circle me-3 border shadow-sm">
+                            <div class="fw-semibold">${k.Nama}</div>
+                        </div>
+                    </td>
+                    <td style="max-width: 300px;"><small class="text-muted line-clamp-1">${k.Visi}</small></td>
+                    <td class="text-end pe-4">
+                        <button class="btn btn-sm btn-light p-2 me-1 text-primary" onclick="editKandidat('${k.ID}')"><i class="bi bi-pencil-square"></i></button>
+                        <button class="btn btn-sm btn-light p-2 text-danger" onclick="deleteKandidat('${k.ID}')"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>`).join('');
+            
+            renderVoterTable(data.voter);
+            
+            const vc = document.getElementById('voter-voting-container');
+            vc.innerHTML = data.kandidat.map(k => `
+                <div class="col-md-6 col-lg-4">
+                    <div class="card p-4 h-100 border-0 shadow-sm">
+                        <div class="d-flex justify-content-between mb-3">
+                            <div class="bg-primary text-white p-2 px-3 rounded-3 fw-bold fs-4 shadow-sm">${k['No Urut']}</div>
+                            <span class="text-muted small fw-semibold">Pasangan Calon</span>
+                        </div>
+                        <img src="${k['Foto URL']}" class="voter-img mb-3 shadow-sm border">
+                        <h4 class="fw-bold mb-2">${k.Nama}</h4>
+                        <div class="bg-light p-3 rounded-3 mb-4 flex-grow-1">
+                            <p class="small text-muted mb-0" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                                <strong>Visi:</strong> ${k.Visi}
+                            </p>
+                        </div>
+                        <button class="btn btn-primary w-100 rounded-3 py-3 shadow" onclick="vote('${k.ID}', '${k.Nama}')">
+                            <i class="bi bi-patch-check-fill me-2"></i> Berikan Suara
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            const classes = [...new Set(data.voter.map(x => x.Kelas))];
+            document.getElementById('filter-kelas').innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function renderVoterTable(list) {
+            document.getElementById('table-voter-body').innerHTML = list.map(v => {
+                const nisn = v.NISN || v.nisn;
+                const nama = v['Nama Siswa'] || v.Nama || v.nama || 'Tanpa Nama';
+                const status = v.Status || v.status || 'Belum Memilih';
+                return `
+                <tr>
+                    <td class="ps-4 font-monospace small">${nisn}</td>
+                    <td class="fw-semibold">${nama}</td>
+                    <td>${v.Kelas || v.kelas || '-'}</td>
+                    <td><span class="badge ${status === 'Sudah Memilih' ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-dark'} p-2 px-3 rounded-pill">${status}</span></td>
+                    <td class="text-end pe-4">
+                        <button class="btn btn-sm btn-light p-2 text-primary" onclick="editVoter('${nisn}')"><i class="bi bi-pencil-square"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function filterVoters() {
+            const q = document.getElementById('filter-nama').value.toLowerCase();
+            const k = document.getElementById('filter-kelas').value;
+            const s = document.getElementById('filter-status').value;
+            const res = currentData.voter.filter(v => {
+                const nisn = String(v.NISN || v.nisn);
+                const nama = (v['Nama Siswa'] || v.Nama || v.nama || '').toLowerCase();
+                const status = v.Status || v.status || 'Belum Memilih';
+                const kelas = v.Kelas || v.kelas || '';
+                return (nisn.includes(q) || nama.includes(q)) && (k === '' || kelas === k) && (s === '' || status === s);
+            });
+            renderVoterTable(res);
+        }
+
+        function showKandidatModal() { 
+            if (!kModal) initModals();
+            document.getElementById('k-modal-title').innerText = "Tambah Kandidat Baru";
+            document.getElementById('k-id').value = "";
+            document.getElementById('k-nourut').value = "";
+            document.getElementById('k-nama').value = "";
+            document.getElementById('k-img-preview').src = "https://via.placeholder.com/300";
+            document.getElementById('k-foto-base64').value = "";
+            document.getElementById('k-visi').value = "";
+            document.getElementById('k-misi').value = "";
+            if (kModal) kModal.show(); 
+        }
+
+        function editKandidat(id) {
+            if (!kModal) initModals();
+            const k = currentData.kandidat.find(x => x.ID === id);
+            if(!k) return;
+
+            document.getElementById('k-modal-title').innerText = "Perbarui Data Kandidat";
+            document.getElementById('k-id').value = k.ID;
+            document.getElementById('k-nourut').value = k['No Urut'];
+            document.getElementById('k-nama').value = k.Nama;
+            document.getElementById('k-img-preview').src = k['Foto URL'];
+            document.getElementById('k-foto-base64').value = k['Foto URL'];
+            document.getElementById('k-visi').value = k.Visi;
+            document.getElementById('k-misi').value = k.Misi || "";
+            if (kModal) kModal.show();
+        }
+
+        function showVoterModal() { 
+            if (!vModal) initModals();
+            isEditVoter = false;
+            document.getElementById('v-modal-title').innerText = "Data Pemilih Baru";
+            document.getElementById('v-btn-submit').innerText = "Daftarkan Sekarang";
+            document.getElementById('v-nisn').value = "";
+            document.getElementById('v-nisn').disabled = false;
+            document.getElementById('v-nama').value = "";
+            document.getElementById('v-kelas').value = "";
+            if (vModal) vModal.show(); 
+        }
+
+        function editVoter(nisn) {
+            if (!vModal) initModals();
+            const v = currentData.voter.find(x => String(x.NISN || x.nisn) === String(nisn));
+            if(!v) return;
+
+            isEditVoter = true;
+            document.getElementById('v-modal-title').innerText = "Perbarui Data Pemilih";
+            document.getElementById('v-btn-submit').innerText = "Simpan Perubahan";
+            document.getElementById('v-nisn').value = v.NISN || v.nisn;
+            document.getElementById('v-nisn').disabled = true;
+            document.getElementById('v-nama').value = v['Nama Siswa'] || v.Nama || v.nama;
+            document.getElementById('v-kelas').value = v.Kelas || v.kelas;
+            if (vModal) vModal.show();
+        }
+
+        function submitKandidat() {
+            const foto = document.getElementById('k-foto-base64').value;
+            if(!foto) { Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Silakan pilih foto terlebih dahulu', customClass: { popup: 'rounded-4' } }); return; }
+            
+            const d = { 
+                id: document.getElementById('k-id').value, 
+                noUrut: document.getElementById('k-nourut').value, 
+                nama: document.getElementById('k-nama').value, 
+                foto: foto, 
+                visi: document.getElementById('k-visi').value, 
+                misi: document.getElementById('k-misi').value 
+            };
+            
+            startLoading("Sedang Menyimpan...");
+            if(typeof google === 'undefined') { 
+                if(d.id) {
+                    const idx = currentData.kandidat.findIndex(x => x.ID === d.id);
+                    currentData.kandidat[idx] = { ...currentData.kandidat[idx], 'No Urut': d.noUrut, Nama: d.nama, 'Foto URL': foto, Visi: d.visi, Misi: d.misi };
+                } else {
+                    currentData.kandidat.push({...d, ID: 'K'+Date.now(), 'Foto URL': foto, 'No Urut': d.noUrut, Nama: d.nama, Visi: d.visi}); 
+                }
+                endLoading(); if(kModal) kModal.hide(); loadData(); 
+            }
+            else { 
+                google.script.run.withSuccessHandler(() => { 
+                    endLoading(); if(kModal) kModal.hide(); loadData(); 
+                }).simpanKandidat(d); 
+            }
+        }
+
+        function submitVoter() {
+            const d = { 
+                nisn: document.getElementById('v-nisn').value.trim(), 
+                nama: document.getElementById('v-nama').value.trim(), 
+                kelas: document.getElementById('v-kelas').value.trim() 
+            };
+            
+            if(!d.nisn || !d.nama) {
+                Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'NISN dan Nama wajib diisi', customClass: { popup: 'rounded-4' } });
+                return;
+            }
+
+            startLoading(isEditVoter ? "Memperbarui..." : "Mendaftarkan...");
+            if(typeof google === 'undefined') { 
+                if(isEditVoter) {
+                    const idx = currentData.voter.findIndex(v => String(v.NISN || v.nisn) === String(d.nisn));
+                    if(idx !== -1) {
+                        currentData.voter[idx]['Nama Siswa'] = d.nama;
+                        currentData.voter[idx].Kelas = d.kelas;
+                        currentData.voter[idx].nama = d.nama;
+                        currentData.voter[idx].kelas = d.kelas;
+                    }
+                } else {
+                    currentData.voter.push({
+                        NISN: d.nisn, 
+                        'Nama Siswa': d.nama, 
+                        Kelas: d.kelas, 
+                        Status: 'Belum Memilih',
+                        nisn: d.nisn,
+                        nama: d.nama,
+                        kelas: d.kelas,
+                        status: 'Belum Memilih'
+                    }); 
+                }
+                endLoading(); if(vModal) vModal.hide(); loadData(); 
+            }
+            else { 
+                google.script.run.withSuccessHandler(r => { 
+                    endLoading(); 
+                    if(r.success) { if(vModal) vModal.hide(); loadData(); } else Swal.fire({ icon: 'error', title: 'Error', text: r.message, customClass: { popup: 'rounded-4' } }); 
+                }).simpanVoter(d); 
+            }
+        }
+
+        function deleteKandidat(id) {
+            Swal.fire({ 
+                title: 'Hapus Kandidat?', 
+                text: "Suara yang sudah masuk mungkin akan hilang!", 
+                icon: 'warning', 
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                customClass: { popup: 'rounded-4' }
+            }).then(r => {
+                if(r.isConfirmed) {
+                    if(typeof google === 'undefined') { currentData.kandidat = currentData.kandidat.filter(x => x.ID !== id); loadData(); }
+                    else { startLoading(); google.script.run.withSuccessHandler(() => { endLoading(); loadData(); }).hapusKandidat(id); }
+                }
+            });
+        }
+
+        function vote(id, nama) {
+            Swal.fire({ 
+                title: 'Konfirmasi Pilihan', 
+                text: 'Berikan suara kepada ' + nama + '?',
+                icon: 'question', 
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Saya Yakin!',
+                customClass: { popup: 'rounded-4' }
+            }).then(r => {
+                if(r.isConfirmed) {
+                    startLoading("Mengirim Suara...");
+                    if(typeof google === 'undefined') {
+                        currentData.hasil.push({ 'ID Kandidat': id, NISN: currentUser.nisn });
+                        const v = currentData.voter.find(x => String(x.NISN || x.nisn) === String(currentUser.nisn));
+                        if(v) { v.Status = 'Sudah Memilih'; v.status = 'Sudah Memilih'; }
+                        setTimeout(() => { endLoading(); Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Suara Anda telah direkam.', customClass: { popup: 'rounded-4' } }).then(() => handleLogout()); }, 1000);
+                    } else {
+                        google.script.run.withSuccessHandler(res => {
+                            endLoading();
+                            if(res.success) {
+                                const v = currentData.voter.find(x => String(x.NISN || x.nisn) === String(currentUser.nisn));
+                                if(v) { v.Status = 'Sudah Memilih'; v.status = 'Sudah Memilih'; }
+                                Swal.fire({ icon: 'success', title: 'Sukses', text: 'Pilihan Anda terkirim.', customClass: { popup: 'rounded-4' } }).then(() => handleLogout());
+                            }
+                            else Swal.fire({ icon: 'error', title: 'Gagal', text: res.message, customClass: { popup: 'rounded-4' } });
+                        }).submitVote(currentUser.nisn, id);
+                    }
+                }
+            });
+        }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+    </script>
+
+    <footer class="text-center mt-5 mb-5 opacity-50">
+        <small class="text-muted">Powered by <a href="https://lynk.id/farhanalfaizi/2y15g1m4lv37" target="_blank" class="text-decoration-none text-dark fw-bold">GAS WebApp Builder</a></small>
+    </footer>
+</body>
+</html>
+
